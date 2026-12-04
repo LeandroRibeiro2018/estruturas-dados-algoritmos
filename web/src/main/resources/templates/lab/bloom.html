@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${lab.titulo})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<div class="layout">
+    <nav th:replace="~{fragmentos :: lateral}"></nav>
+    <main class="conteudo">
+        <header class="cab-lab">
+            <a class="voltar" th:href="@{/lab/aula14}">← Laboratórios</a>
+            <h1 th:text="${lab.titulo}">Bloom</h1>
+            <p><span class="tipo tipo-ep">Estrutura probabilística</span> erro unilateral: só falso positivo.
+                Antes de concluir um Pix, o banco pergunta ao filtro local se a chave de destino está na lista de
+                golpes; só quando ele diz “talvez” paga o custo de consultar o banco remoto.</p>
+        </header>
+
+        <aside th:replace="~{fragmentos :: codigoLab(${lab})}"></aside>
+
+        <div id="painel" th:fragment="painel">
+            <form class="painel-form" method="get" th:action="@{/lab/aula14/bloom}" data-alvo="#painel">
+                <input type="hidden" name="chaves" th:each="c : ${r.chaves}" th:value="${c.texto}">
+                <input type="hidden" name="dn" th:value="${dn}">
+                <input type="hidden" name="dp" th:value="${dp}">
+                <div class="campos">
+                    <label>m (bits) <input type="number" name="m" min="8" max="256" th:value="${r.m}"></label>
+                    <label>k (hashes) <input type="number" name="k" min="1" max="8" th:value="${r.k}"></label>
+                    <label class="largo">Chave Pix
+                        <input type="text" name="nova" placeholder="e-mail, telefone, CPF ou chave aleatória"
+                               th:value="${r.consulta}"></label>
+                </div>
+                <div class="acoes">
+                    <button class="botao primario" name="acao" value="inserir">Inserir na lista</button>
+                    <button class="botao" name="acao" value="consultar">Consultar</button>
+                    <button class="botao destaque" name="acao" value="cacar">Caçar um falso positivo</button>
+                    <button class="botao" name="acao" value="exemplo">Lista de exemplo</button>
+                    <button class="botao fantasma" name="acao" value="limpar">Limpar</button>
+                    <button class="botao fantasma" name="acao" value="">Aplicar m e k</button>
+                </div>
+            </form>
+
+            <div class="resultado-consulta" th:if="${r.classificacao != null}" th:classappend="${r.classe}">
+                <p class="rc-chave">Consulta: <code th:text="${r.consulta}">chave</code> → posições
+                    <span th:text="${r.posicoesConsulta}">[]</span></p>
+                <p class="rc-titulo">
+                    Filtro: <strong th:text="${r.talvez} ? '“talvez esteja”' : '“certamente não está”'">x</strong>
+                    · <strong th:text="${r.classificacao}">classe</strong></p>
+                <p th:text="${r.explicacao}">explicação</p>
+            </div>
+            <p class="alerta info" th:if="${r.aviso != null}" th:text="${r.aviso}">aviso</p>
+
+            <div class="bits" role="img" th:attr="aria-label=${r.ligados} + ' de ' + ${r.m} + ' bits ligados'">
+                <div class="bit" th:each="b : ${r.bits}"
+                     th:classappend="${b.ligado ? 'on' : 'off'} + ' ' + ${b.marca}"
+                     th:title="'bit ' + ${b.indice} + ': ligado por ' + ${b.chaves} + ' chave(s)'">
+                    <span class="bit-v" th:text="${b.ligado ? 1 : 0}">0</span>
+                    <span class="bit-i" th:text="${b.indice}">0</span>
+                </div>
+            </div>
+            <p class="legenda">Contorno verde: bit da consulta ligado · vermelho: bit da consulta em 0 (prova que a
+                chave não foi inserida). Passe o mouse num bit para ver quantas chaves o ligaram.</p>
+
+            <div class="metricas">
+                <div class="metrica"><span>Chaves (n)</span><strong th:text="${r.chaves.size()}">0</strong></div>
+                <div class="metrica"><span>Bits ligados</span>
+                    <strong th:text="${r.ligados} + ' / ' + ${r.m}">0</strong></div>
+                <div class="metrica"><span>FP pela fórmula (1 − e^(−kn/m))^k</span>
+                    <strong th:text="${r.fpFormula}">0</strong></div>
+                <div class="metrica"><span>FP empírico (bits ligados / m)^k</span>
+                    <strong th:text="${r.fpEmpirica}">0</strong></div>
+            </div>
+
+            <h2>Chaves na lista</h2>
+            <p class="vazio-inline" th:if="${r.chaves.isEmpty()}">Nenhuma chave ainda: insira uma ou carregue a lista
+                de exemplo.</p>
+            <ul class="lista-chaves">
+                <li th:each="c : ${r.chaves}"><code th:text="${c.texto}">chave</code>
+                    <span class="chip" th:each="p : ${c.posicoes}" th:text="${p}">0</span></li>
+            </ul>
+
+            <h2>Dimensionando para produção</h2>
+            <form class="painel-form" method="get" th:action="@{/lab/aula14/bloom}" data-alvo="#painel">
+                <input type="hidden" name="chaves" th:each="c : ${r.chaves}" th:value="${c.texto}">
+                <input type="hidden" name="m" th:value="${r.m}">
+                <input type="hidden" name="k" th:value="${r.k}">
+                <div class="campos">
+                    <label>Chaves na lista (n) <input type="number" name="dn" min="1" th:value="${dn}"></label>
+                    <label>Falso positivo desejado (%)
+                        <input type="number" name="dp" step="0.01" min="0.01" max="50" th:value="${dp}"></label>
+                    <button class="botao">Calcular</button>
+                </div>
+            </form>
+            <div class="metricas">
+                <div class="metrica"><span>m = −n·ln(p)/(ln 2)²</span>
+                    <strong th:text="${dim.bits} + ' bits'">0</strong>
+                    <small th:text="${dim.bitsPorChave} + ' bits por chave'"></small></div>
+                <div class="metrica"><span>Memória do filtro</span>
+                    <strong th:text="${dim.megabytes} + ' MB'">0</strong></div>
+                <div class="metrica"><span>k = (m/n)·ln 2</span><strong th:text="${dim.k}">0</strong></div>
+                <div class="metrica"><span>Guardar hash de 32 bytes por chave</span>
+                    <strong th:text="${dim.megabytesHash} + ' MB'">0</strong>
+                    <small th:text="'o filtro é ' + ${dim.vezesMenor} + '× menor'"></small></div>
+            </div>
+        </div>
+
+        <section class="explica">
+            <div>
+                <h2>Como funciona</h2>
+                <ol>
+                    <li>Cada chave passa por k funções hash, que apontam k posições do vetor de m bits.</li>
+                    <li><strong>Inserir</strong> liga esses bits. Nada é desligado, nunca.</li>
+                    <li><strong>Consultar</strong> olha os mesmos k bits: algum 0 → a chave certamente não foi
+                        inserida; todos 1 → talvez (os bits podem ter sido ligados por outras chaves).</li>
+                    <li>Por isso não há falso negativo, e remover exige a variante com contadores.</li>
+                </ol>
+            </div>
+            <div>
+                <h2>No dia a dia</h2>
+                <ul>
+                    <li><strong>Senhas vazadas:</strong> verificar se uma senha aparece numa lista de bilhões sem
+                        mandá-la inteira para o servidor.</li>
+                    <li><strong>Bancos de dados</strong> (Cassandra, HBase, RocksDB): evitam ler o disco quando a
+                        chave certamente não está naquele arquivo.</li>
+                    <li><strong>Cache de CDN:</strong> só guardar um conteúdo a partir do 2º acesso.</li>
+                    <li><strong>Pix:</strong> listas de chaves associadas a golpes, como na Questão 6.</li>
+                </ul>
+                <p class="dica">Experimente: carregue a lista de exemplo, baixe m para 16 e clique em “Caçar um
+                    falso positivo”. Depois suba m para 128.</p>
+            </div>
+        </section>
+    </main>
+</div>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

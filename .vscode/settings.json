@@ -1,0 +1,7 @@
+{
+    "java.project.sourcePaths": [
+        "aula14/estrutudaDados/src"
+    ],
+    "java.import.maven.enabled": true,
+    "java.configuration.updateBuildConfiguration": "automatic"
+}

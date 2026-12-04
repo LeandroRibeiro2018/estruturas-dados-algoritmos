@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${lab.titulo})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<div class="layout">
+    <nav th:replace="~{fragmentos :: lateral}"></nav>
+    <main class="conteudo">
+        <header class="cab-lab">
+            <a class="voltar" th:href="@{/lab/aula14}">← Laboratórios</a>
+            <h1 th:text="${lab.titulo}">Fermat</h1>
+            <p><span class="tipo tipo-mc">Monte Carlo</span> “composto” é sempre certo; “provavelmente primo” pode
+                errar. Se n é primo, a^(n−1) mod n = 1 para toda base a. Se der diferente de 1, a base é uma
+                <strong>testemunha</strong> de que n é composto.</p>
+        </header>
+
+        <aside th:replace="~{fragmentos :: codigoLab(${lab})}"></aside>
+
+        <div id="painel" th:fragment="painel">
+            <form class="painel-form" method="get" th:action="@{/lab/aula14/fermat}" data-alvo="#painel">
+                <div class="campos">
+                    <label>n (até 10¹²) <input type="number" name="n" min="5" th:value="${r.n}"></label>
+                    <label>base a <input type="number" name="a" min="2" th:value="${r.a}"></label>
+                    <label>bases sorteadas (k) <input type="number" name="k" min="1" max="80" th:value="${r.k}"></label>
+                    <button class="botao primario">Testar</button>
+                </div>
+                <div class="chips">
+                    <span class="legenda">Casos da Questão 4 e famosos:</span>
+                    <a class="chip-link" data-alvo="#painel" th:href="@{/lab/aula14/fermat(n=221,a=2)}">221, a=2</a>
+                    <a class="chip-link" data-alvo="#painel" th:href="@{/lab/aula14/fermat(n=221,a=21)}">221, a=21</a>
+                    <a class="chip-link" data-alvo="#painel" th:href="@{/lab/aula14/fermat(n=341,a=2)}">341, a=2</a>
+                    <a class="chip-link" data-alvo="#painel" th:href="@{/lab/aula14/fermat(n=341,a=3)}">341, a=3</a>
+                    <a class="chip-link" data-alvo="#painel" th:href="@{/lab/aula14/fermat(n=561,a=5)}">561 (Carmichael)</a>
+                    <a class="chip-link" data-alvo="#painel" th:href="@{/lab/aula14/fermat(n=1729,a=2)}">1729</a>
+                    <a class="chip-link" data-alvo="#painel" th:href="@{/lab/aula14/fermat(n=7919,a=2)}">7919 (primo)</a>
+                    <a class="chip-link" data-alvo="#painel" th:href="@{/lab/aula14/fermat(n=1000000007,a=2)}">1.000.000.007</a>
+                </div>
+            </form>
+            <p class="alerta info" th:if="${ajustado}">Ajustei os valores para 5 ≤ n ≤ 10¹² e 2 ≤ a ≤ n − 2.</p>
+
+            <div class="resultado-consulta" th:classappend="${r.passa} ? (${r.primo} ? 'vp' : 'fp') : 'neg'">
+                <p class="rc-titulo"><span th:text="${r.a} + '^' + ${r.n - 1} + ' mod ' + ${r.n} + ' = '">x</span>
+                    <strong th:text="${r.valor}">1</strong> → o algoritmo diz <strong th:text="${r.veredito}">x</strong></p>
+                <p th:text="${r.fatoracao} + '. Base ' + ${r.a} + ': ' + ${r.papelBase}">papel</p>
+                <p th:if="${r.carmichael}"><strong>Número de Carmichael:</strong> composto, livre de quadrados e
+                    (p − 1) divide (n − 1) para cada primo p que o divide. Toda base coprima mente.</p>
+            </div>
+
+            <h2>Exponenciação modular (quadrados sucessivos)</h2>
+            <p class="legenda">n − 1 = <span th:text="${r.n - 1}"></span> em binário:
+                <code th:text="${r.binario}">0</code> (lido da direita para a esquerda). Em cada passo o valor é
+                elevado ao quadrado; nos bits 1 ele entra no acumulado.</p>
+            <div class="tabela-rolagem">
+                <table class="tabela">
+                    <thead><tr><th>Potência</th><th>mod n</th><th>Bit</th><th>Acumulado</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${r.passos}" th:classappend="${p.bit == 1} ? 'linha-bit'">
+                        <td><code th:text="${p.potencia}">a</code></td><td th:text="${p.valor}">0</td>
+                        <td th:text="${p.bit}">0</td>
+                        <td><span th:if="${p.bit == 1}" th:text="${p.acumuladoExp} + ' ≡ ' + ${p.acumulado}">acc</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="legenda" th:text="${r.passos.size()} + ' quadrados para um expoente de ' + ${r.binario.length()} + ' bits: O(log n) multiplicações.'">x</p>
+
+            <div class="metricas">
+                <div class="metrica" th:if="${r.mentirosas != null}"><span>Bases mentirosas em [2, n−2]</span>
+                    <strong th:text="${r.mentirosas} + ' de ' + ${r.bases}">0</strong>
+                    <small th:text="${r.fracaoMentirosas}"></small></div>
+                <div class="metrica" th:if="${r.mentirosas == null}"><span>Bases mentirosas</span>
+                    <strong>—</strong><small>contadas só para n ≤ 200.000</small></div>
+            </div>
+
+            <h2 th:text="'Até ' + ${r.k} + ' bases sorteadas'">Bases</h2>
+            <ol class="tentativas">
+                <li th:each="b : ${r.aleatorias}" th:classappend="${b.passa} ? 'falha' : 'ok'">
+                    a = <code th:text="${b.a}">2</code> → <span th:text="${b.resultado}">1</span>
+                    <strong th:text="${b.passa} ? 'passa' : 'testemunha: COMPOSTO'">x</strong>
+                </li>
+            </ol>
+            <p th:if="${!r.aleatoriasDetectam}">Nenhuma base sorteada detectou: resposta “provavelmente primo”
+                <span th:if="${!r.primo}" class="erro-texto">(errada — n é composto)</span>.</p>
+        </div>
+
+        <section class="explica">
+            <div>
+                <h2>Como funciona</h2>
+                <ol>
+                    <li>Sorteie a e calcule a^(n−1) mod n em O(log n) multiplicações.</li>
+                    <li>Se ≠ 1: composto, com certeza. Se = 1: provavelmente primo.</li>
+                    <li>Para compostos que não são de Carmichael, ao menos metade das bases coprimas é testemunha:
+                        k bases → erro ≤ 2^(−k).</li>
+                    <li>Na prática usa-se Miller-Rabin, que não tem o problema dos números de Carmichael.</li>
+                </ol>
+            </div>
+            <div>
+                <h2>No dia a dia</h2>
+                <ul>
+                    <li><strong>HTTPS e certificados:</strong> chaves RSA usam primos de centenas de dígitos, gerados
+                        sorteando candidatos e testando primalidade.</li>
+                    <li><strong>Assinatura das mensagens Pix:</strong> o cenário da Questão 4.</li>
+                    <li><strong>Verificação de testes:</strong> “composto” vem com prova (a testemunha), que qualquer
+                        um pode conferir.</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+</div>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

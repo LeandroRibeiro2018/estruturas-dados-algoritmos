@@ -1,0 +1,9 @@
+# Blueprint do Render: New + > Blueprint > escolha este repositorio.
+services:
+  - type: web
+    name: edaa-portal
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeploy: true

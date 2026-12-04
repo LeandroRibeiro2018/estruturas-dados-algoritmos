@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Laboratórios')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<div class="layout">
+    <nav th:replace="~{fragmentos :: lateral}"></nav>
+    <main class="conteudo">
+        <header class="cab-aula">
+            <span class="selo">Aula 14</span>
+            <h1>Laboratórios: algoritmos probabilísticos</h1>
+            <p>Centro Antifraude Pix. Em cada laboratório você muda os parâmetros, vê o algoritmo trabalhar e
+                compara o resultado com a teoria. O estado fica na URL: copie o endereço para compartilhar
+                exatamente o que está na tela.</p>
+        </header>
+
+        <section class="legenda-tipos">
+            <div><span class="tipo tipo-lv">Las Vegas</span> nunca erra; o <em>tempo</em> é aleatório.</div>
+            <div><span class="tipo tipo-mc">Monte Carlo</span> tempo limitado; a <em>resposta</em> pode errar
+                com probabilidade controlada.</div>
+            <div><span class="tipo tipo-ep">Estrutura probabilística</span> responde rápido sobre fluxos enormes,
+                aceitando imprecisão.</div>
+        </section>
+
+        <div class="cartoes-lab">
+            <a class="cartao-lab" th:each="l : ${modulo.laboratorios}" th:href="@{/lab/aula14/{p}(p=${l.caminho})}">
+                <h2 th:text="${l.titulo}">Lab</h2>
+                <p th:text="${l.descricao}">desc</p>
+                <span class="seta" aria-hidden="true">→</span>
+            </a>
+        </div>
+
+        <section th:replace="~{fragmentos :: diaADia(${modulo.diaADia})}"></section>
+    </main>
+</div>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

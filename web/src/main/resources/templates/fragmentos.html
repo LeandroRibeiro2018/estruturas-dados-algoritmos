@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' · EDAA'">EDAA</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+    <script th:src="@{/js/rastro.js}" defer></script>
+</head>
+<body>
+
+<header class="topo" th:fragment="topo">
+    <a class="marca" th:href="@{/}">
+        <span class="marca-logo" aria-hidden="true">{ }</span>
+        <span>Estruturas de Dados <small>e Análise de Algoritmos</small></span>
+    </a>
+    <nav class="topo-nav" aria-label="Navegação principal">
+        <a th:href="@{/}">Aulas</a>
+        <a th:href="@{/lab/aula14}">Laboratórios</a>
+    </nav>
+</header>
+
+<nav class="lateral" th:fragment="lateral" aria-label="Aulas">
+    <p class="lateral-titulo">Aulas e provas</p>
+    <a th:each="m : ${modulos}" th:href="@{/aula/{c}(c=${m.chave})}"
+       th:classappend="${modulo != null and m.chave == modulo.chave} ? 'ativo'">
+        <span class="lateral-rotulo" th:text="${m.rotulo}">Aula 1</span>
+        <span class="lateral-tema" th:text="${m.titulo}">Tema</span>
+    </a>
+</nav>
+
+<footer class="rodape" th:fragment="rodape">
+    Mestrado Profissional em Computação Aplicada · Estruturas de Dados e Análise de Algoritmos ·
+    os exercícios rodam o código Java de cada aula, sem alterações.
+</footer>
+
+<section class="dia-a-dia" th:fragment="diaADia(exemplos)">
+    <h2>No dia a dia</h2>
+    <div class="cartoes-mini">
+        <article class="cartao-mini" th:each="ex : ${exemplos}">
+            <h3 th:text="${ex.titulo}">Exemplo</h3>
+            <p th:text="${ex.texto}">Texto</p>
+        </article>
+    </div>
+</section>
+
+<aside class="lab-codigo" th:fragment="codigoLab(lab)">
+    <div>
+        <strong>Quer ver o algoritmo por dentro?</strong>
+        <span th:text="'A Questão ' + ${lab.questao} + ' da lista usa este mesmo algoritmo. Abra o código e acompanhe cada linha executando, com as variáveis e a explicação de cada método.'">texto</span>
+    </div>
+    <button class="botao destaque" type="button" data-rastrear
+            th:attr="data-url=@{/aula/aula14/rastrear},data-opcao=${lab.questao},data-titulo='Aula 14 · Questão ' + ${lab.questao} + ' — ' + ${lab.titulo}">
+        Ver código executando
+    </button>
+</aside>
+
+</body>
+</html>

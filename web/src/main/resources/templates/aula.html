@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${modulo.rotulo})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<div class="layout">
+    <nav th:replace="~{fragmentos :: lateral}"></nav>
+
+    <main class="conteudo">
+        <header class="cab-aula">
+            <span class="selo" th:text="${modulo.rotulo}">Aula</span>
+            <h1 th:text="${modulo.titulo}">Tema</h1>
+            <p th:text="${modulo.resumo}">Resumo</p>
+        </header>
+
+        <section th:replace="~{fragmentos :: diaADia(${modulo.diaADia})}"></section>
+
+        <section class="labs-aula" th:if="${!modulo.laboratorios.isEmpty()}">
+            <h2>Laboratórios interativos</h2>
+            <div class="cartoes-mini">
+                <a class="cartao-mini cartao-link" th:each="l : ${modulo.laboratorios}"
+                   th:href="@{/lab/aula14/{p}(p=${l.caminho})}">
+                    <h3 th:text="${l.titulo}">Lab</h3>
+                    <p th:text="${l.descricao}">desc</p>
+                </a>
+            </div>
+        </section>
+
+        <section class="exercicios">
+            <h2 th:text="${menu.titulo != null} ? 'Exercícios — ' + ${menu.titulo} : 'Exercícios'">Exercícios</h2>
+            <div class="exercicios-grade">
+                <ol class="lista-exercicios">
+                    <li th:each="item : ${menu.itens}" class="exercicio"
+                        th:classappend="${opcao != null and opcao == item.numero} ? 'selecionado'">
+                        <form method="post" th:action="@{/aula/{c}/executar(c=${modulo.chave})}"
+                              data-alvo="#resultado">
+                            <input type="hidden" name="opcao" th:value="${item.numero}">
+                            <div class="exercicio-linha">
+                                <span class="numero" th:text="${item.numero}">1</span>
+                                <span class="exercicio-texto" th:text="${item.texto}">Exercício</span>
+                                <span class="exercicio-acoes">
+                                    <button class="botao pequeno primario" type="submit">Executar</button>
+                                    <button class="botao pequeno destaque" type="button" data-rastrear
+                                            th:attr="data-url=@{/aula/{c}/rastrear(c=${modulo.chave})}"
+                                            title="Abre o código e mostra cada linha sendo executada, com as variáveis">
+                                        Ver código executando
+                                    </button>
+                                </span>
+                            </div>
+                            <div class="entradas" th:if="${modulo.pedeEntrada(item.numero)}">
+                                <label th:for="'entradas-' + ${item.numero}">
+                                    Este exercício lê do teclado — uma entrada por linha:
+                                </label>
+                                <textarea th:id="'entradas-' + ${item.numero}" name="entradas" rows="3"
+                                          th:text="${modulo.entradaPadrao(item.numero)}"></textarea>
+                            </div>
+                        </form>
+                    </li>
+                </ol>
+
+                <section class="painel-resultado" aria-live="polite">
+                    <div id="resultado" th:fragment="resultado">
+                        <div class="vazio" th:if="${resultado == null}">
+                            <p><strong>Escolha um exercício e clique em Executar.</strong></p>
+                            <p>A explicação e a saída real do programa aparecem aqui.</p>
+                            <p>Para ver <strong>como</strong> o algoritmo chega ao resultado, use
+                                <em>Ver código executando</em>: o código abre numa tela por cima da página e
+                                cada linha é destacada enquanto roda, com as variáveis e a explicação do método.</p>
+                        </div>
+                        <div th:if="${resultado != null}">
+                            <div class="res-cab">
+                                <span th:text="${modulo.rotulo} + ' · exercício ' + ${opcao}">Exercício</span>
+                                <span class="tempo" th:text="${resultado.milissegundos} + ' ms'">0 ms</span>
+                            </div>
+                            <button class="botao pequeno destaque res-rastro" type="button" data-rastrear
+                                    th:attr="data-url=@{/aula/{c}/rastrear(c=${modulo.chave})},data-opcao=${opcao},data-titulo=${modulo.rotulo} + ' · exercício ' + ${opcao}">
+                                Ver o código deste exercício executando
+                            </button>
+                            <p class="alerta aviso" th:if="${resultado.faltouEntrada}">
+                                O programa pediu mais entradas do que as informadas. Complete as linhas do campo de
+                                entradas e execute de novo.
+                            </p>
+                            <p class="alerta erro" th:if="${resultado.tempoEsgotado}">
+                                A execução passou do tempo limite e foi interrompida.
+                            </p>
+                            <p class="alerta erro" th:if="${resultado.erro != null}"
+                               th:text="'Erro durante a execução: ' + ${resultado.erro}">erro</p>
+                            <article class="explicacao" th:if="${resultado.tituloExplicacao != null}">
+                                <h3 th:text="${resultado.tituloExplicacao}">Título</h3>
+                                <pre th:text="${resultado.explicacao}">texto</pre>
+                            </article>
+                            <article class="bloco-saida" th:each="b : ${resultado.blocos}">
+                                <h4 th:if="${b.titulo != null}" th:text="${b.titulo}">Seção</h4>
+                                <pre class="saida" th:text="${b.texto}">saida</pre>
+                            </article>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </section>
+    </main>
+</div>
+
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

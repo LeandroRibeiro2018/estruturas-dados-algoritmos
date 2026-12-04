@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${lab.titulo})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<div class="layout">
+    <nav th:replace="~{fragmentos :: lateral}"></nav>
+    <main class="conteudo">
+        <header class="cab-lab">
+            <a class="voltar" th:href="@{/lab/aula14}">← Laboratórios</a>
+            <h1 th:text="${lab.titulo}">Popular</h1>
+            <p><span class="tipo tipo-lv">Las Vegas</span> <span class="tipo tipo-mc">Monte Carlo</span>
+                Em golpes coordenados, muitas vítimas transferem para a mesma conta. Ela é suspeita se aparece
+                em <strong>mais de n/5</strong> das transações da janela. Sorteie uma posição, conte quantas vezes
+                aquela conta aparece e repita.</p>
+        </header>
+
+        <aside th:replace="~{fragmentos :: codigoLab(${lab})}"></aside>
+
+        <div id="painel" th:fragment="painel">
+            <form class="painel-form" method="get" th:action="@{/lab/aula14/popular}" data-alvo="#painel">
+                <label class="bloco">Janela de contas recebedoras (separadas por espaço)
+                    <textarea name="janela" rows="2" th:text="${janela}"></textarea></label>
+                <div class="campos">
+                    <label class="largo">Sequência fixa de posições (opcional)
+                        <input type="text" name="seq" th:value="${r.sequencia}" placeholder="ex.: 3, 11, 6, 2"></label>
+                    <label>Tentativas do Monte Carlo (k)
+                        <input type="number" name="k" min="1" max="50" th:value="${r.k}"></label>
+                </div>
+                <div class="acoes">
+                    <button class="botao primario">Executar</button>
+                    <a class="botao" data-alvo="#painel"
+                       th:href="@{/lab/aula14/popular(janela=${janela},seq='',k=${r.k})}">Sortear ao acaso</a>
+                    <a class="botao fantasma" data-alvo="#painel" th:href="@{/lab/aula14/popular}">Janela da Questão 2</a>
+                </div>
+            </form>
+
+            <div class="fitas">
+                <div class="fita" th:each="c, s : ${r.janela}" th:classappend="${c == r.popular} ? 'popular'">
+                    <span class="fita-pos" th:text="${s.count}">1</span>
+                    <span class="fita-conta" th:text="${c}">C1</span>
+                </div>
+            </div>
+            <div class="metricas">
+                <div class="metrica"><span>n · limiar n/5</span>
+                    <strong th:text="${r.n} + ' · mais de ' + ${r.limiar}">0</strong></div>
+                <div class="metrica"><span>Conta popular</span>
+                    <strong th:text="${r.popular != null} ? ${r.popular} + ' (' + ${r.ocorrencias} + '×)' : 'não há'">-</strong></div>
+                <div class="metrica"><span>P(sucesso por tentativa)</span><strong th:text="${r.p}">0</strong></div>
+            </div>
+
+            <div class="duas-colunas">
+                <article class="cartao">
+                    <h2><span class="tipo tipo-lv">Las Vegas</span> repete até achar</h2>
+                    <ol class="tentativas">
+                        <li th:each="t : ${r.lasVegas}" th:classappend="${t.sucesso} ? 'ok' : 'falha'">
+                            <span th:text="'posição ' + ${t.posicao} + (${t.sorteada} ? ' (sorteada)' : ' (da sequência)')">pos</span>
+                            → <code th:text="${t.conta}">C</code>
+                            aparece <strong th:text="${t.ocorrencias}">0</strong>×
+                            <span th:text="${t.sucesso} ? '✓ popular' : '✗'">x</span>
+                        </li>
+                    </ol>
+                    <p th:if="${!r.lvInterrompido}">Encontrou <strong th:text="${r.lasVegas.size()}">0</strong>
+                        tentativa(s) · <strong th:text="${r.lasVegas.size() * r.n}">0</strong> comparações.</p>
+                    <p class="alerta aviso" th:if="${r.lvInterrompido}">Parei em <span th:text="${r.lasVegas.size()}"></span>
+                        tentativas. Sem conta popular, o Las Vegas <strong>nunca termina</strong>.</p>
+                </article>
+                <article class="cartao">
+                    <h2><span class="tipo tipo-mc">Monte Carlo</span> no máximo k tentativas</h2>
+                    <ol class="tentativas">
+                        <li th:each="t : ${r.monteCarlo}" th:classappend="${t.sucesso} ? 'ok' : 'falha'">
+                            <span th:text="'posição ' + ${t.posicao}">pos</span> → <code th:text="${t.conta}">C</code>
+                            aparece <strong th:text="${t.ocorrencias}">0</strong>×
+                            <span th:text="${t.sucesso} ? '✓ popular' : '✗'">x</span>
+                        </li>
+                    </ol>
+                    <p>Resposta: <strong th:text="${r.mcResultado != null} ? 'a conta ' + ${r.mcResultado} + ' é popular' : 'não há conta popular'">x</strong>
+                        <span class="erro-texto" th:if="${r.mcResultado == null and r.popular != null}">— errada!
+                            A conta existia, mas os k sorteios não caíram nela.</span></p>
+                    <p class="legenda">“X é popular” é sempre certa (a contagem confirma); só “não há” pode errar.</p>
+                </article>
+            </div>
+
+            <h2 th:text="'Simulação: ' + ${#numbers.formatInteger(r.simulacao.execucoes, 1, 'POINT')} + ' execuções'">Simulação</h2>
+            <div class="metricas">
+                <div class="metrica"><span>Las Vegas: média de tentativas</span>
+                    <strong th:text="${r.simulacao.mediaLv}">0</strong>
+                    <small th:text="'teórico 1/p = ' + ${r.simulacao.esperadoLv}"></small></div>
+                <div class="metrica"><span th:text="'Monte Carlo (k = ' + ${r.k} + '): taxa de erro'">erro</span>
+                    <strong th:text="${r.simulacao.erroMc}">0</strong>
+                    <small th:text="'teórico (1 − p)^k = ' + ${r.simulacao.erroMcTeorico}"></small></div>
+            </div>
+            <div class="barras" th:unless="${r.simulacao.histograma.isEmpty()}">
+                <p class="legenda">Quantas tentativas o Las Vegas precisou (distribuição geométrica):</p>
+                <div class="barra" th:each="b : ${r.simulacao.histograma}">
+                    <span class="barra-rotulo" th:text="${b.rotulo}">1</span>
+                    <span class="barra-trilho"><span class="barra-valor" th:style="'width:' + ${b.largura} + '%'"></span></span>
+                    <span class="barra-num" th:text="${b.valor}">0</span>
+                </div>
+            </div>
+        </div>
+
+        <section class="explica">
+            <div>
+                <h2>Como funciona</h2>
+                <ol>
+                    <li>Sorteie uma posição i e conte quantas vezes A[i] aparece (n comparações).</li>
+                    <li>Se passar de n/5, achou. A chance de cair na conta popular é p > 1/5.</li>
+                    <li><strong>Las Vegas</strong> repete até achar: resposta sempre certa, tempo esperado 1/p &lt; 5 tentativas.</li>
+                    <li><strong>Monte Carlo</strong> para em k: tempo garantido, erro ≤ (4/5)^k no pior caso.</li>
+                </ol>
+            </div>
+            <div>
+                <h2>No dia a dia</h2>
+                <ul>
+                    <li><strong>Antifraude:</strong> a conta que recebe de muitas vítimas numa janela curta.</li>
+                    <li><strong>Pesquisas e votações:</strong> amostrar votos para saber se há um candidato
+                        com fatia grande, sem apurar tudo.</li>
+                    <li><strong>Segurança de redes:</strong> o IP que domina o tráfego num ataque.</li>
+                </ul>
+                <p class="dica">Experimente: troque a janela por uma sem conta repetida e veja o Las Vegas não
+                    terminar enquanto o Monte Carlo responde “não há” (corretamente).</p>
+            </div>
+        </section>
+    </main>
+</div>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

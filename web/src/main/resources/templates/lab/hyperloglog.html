@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${lab.titulo})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<div class="layout">
+    <nav th:replace="~{fragmentos :: lateral}"></nav>
+    <main class="conteudo">
+        <header class="cab-lab">
+            <a class="voltar" th:href="@{/lab/aula14}">← Laboratórios</a>
+            <h1 th:text="${lab.titulo}">HLL</h1>
+            <p><span class="tipo tipo-ep">Estrutura probabilística</span> erro bilateral, erro padrão 1,04/√m.
+                Uma conta acessada por muitos dispositivos diferentes pode estar sendo usada por uma quadrilha.
+                Guardar o ID de cada dispositivo de cada conta é caro; o HyperLogLog estima o número de
+                distintos com poucos bytes.</p>
+        </header>
+
+        <aside th:replace="~{fragmentos :: codigoLab(${lab})}"></aside>
+
+        <div id="painel" th:fragment="painel">
+            <form class="painel-form" method="get" th:action="@{/lab/aula14/hyperloglog}" data-alvo="#painel">
+                <div class="campos">
+                    <label>Registradores (m)
+                        <select name="b" data-enviar>
+                            <option th:each="o : ${opcoesM}" th:value="${o.key}"
+                                    th:text="${#numbers.formatInteger(o.value, 1, 'POINT')}"
+                                    th:selected="${o.key == r.b}">m</option>
+                        </select></label>
+                    <label>Dispositivos distintos (até 2 milhões)
+                        <input type="number" name="n" min="1" max="2000000" th:value="${r.n}"></label>
+                    <label>Acessos por dispositivo <input type="number" name="rep" min="1" max="5" th:value="${r.repeticoes}"></label>
+                    <button class="botao primario">Estimar</button>
+                </div>
+            </form>
+
+            <div class="metricas">
+                <div class="metrica"><span>Distintos reais</span>
+                    <strong th:text="${#numbers.formatInteger(r.n, 1, 'POINT')}">0</strong></div>
+                <div class="metrica"><span>Estimativa do HLL</span><strong th:text="${r.estimativa}">0</strong>
+                    <small th:text="'erro ' + ${r.erroRel}"></small></div>
+                <div class="metrica"><span>Erro padrão 1,04/√m</span><strong th:text="${r.erroPadrao}">0</strong></div>
+                <div class="metrica"><span>Memória: HLL x IDs exatos (16 B cada)</span>
+                    <strong th:text="${r.memoriaHll}">0</strong><small th:text="'x ' + ${r.memoriaExata}"></small></div>
+            </div>
+            <p class="legenda">Repetir o mesmo dispositivo não muda nada: o HLL conta <em>distintos</em>.</p>
+
+            <h2 th:text="${r.ensaios.size()} + ' ensaios com dispositivos diferentes'">Ensaios</h2>
+            <div class="metricas">
+                <div class="metrica"><span>Erro absoluto médio</span><strong th:text="${r.erroMedio}">0</strong></div>
+                <div class="metrica"><span>Ensaios dentro de ±1 erro padrão</span>
+                    <strong th:text="${r.dentro1sigma}">0</strong><small>esperado ≈ 68%</small></div>
+            </div>
+            <div class="ensaios">
+                <span class="ensaio" th:each="e : ${r.ensaios}" th:text="${e.erro}"
+                      th:classappend="${e.erroRel >= 0} ? 'mais' : 'menos'">0</span>
+            </div>
+
+            <h2>Registradores do 1º ensaio</h2>
+            <p class="legenda">Cada registrador guarda a maior posição do primeiro bit 1 (ρ) vista nos hashes que
+                caíram nele. Muitos distintos → ρ maiores.</p>
+            <div class="barras">
+                <div class="barra" th:each="b : ${r.registradores}">
+                    <span class="barra-rotulo" th:text="${b.rotulo}">ρ</span>
+                    <span class="barra-trilho"><span class="barra-valor" th:style="'width:' + ${b.largura} + '%'"></span></span>
+                    <span class="barra-num" th:text="${b.valor}">0</span>
+                </div>
+            </div>
+        </div>
+
+        <section class="explica">
+            <div>
+                <h2>Como funciona</h2>
+                <ol>
+                    <li>Cada elemento vira um hash de 64 bits. Os primeiros bits escolhem um registrador.</li>
+                    <li>No restante, olha-se onde está o primeiro bit 1: ver “0001...” é raro (1 em 16) e sugere
+                        muitos elementos distintos.</li>
+                    <li>A média harmônica dos registradores, corrigida, estima a cardinalidade.</li>
+                    <li>Quadruplicar m reduz o erro pela metade.</li>
+                </ol>
+            </div>
+            <div>
+                <h2>No dia a dia</h2>
+                <ul>
+                    <li><strong>Visitantes únicos</strong> de um site ou app por dia.</li>
+                    <li><strong>Redis</strong> (PFADD/PFCOUNT) e bancos analíticos (APPROX_COUNT_DISTINCT).</li>
+                    <li><strong>Antifraude:</strong> dispositivos distintos por conta, como na Questão 7e.</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+</div>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${lab.titulo})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<div class="layout">
+    <nav th:replace="~{fragmentos :: lateral}"></nav>
+    <main class="conteudo">
+        <header class="cab-lab">
+            <a class="voltar" th:href="@{/lab/aula14}">← Laboratórios</a>
+            <h1 th:text="${lab.titulo}">Karger</h1>
+            <p><span class="tipo tipo-mc">Monte Carlo</span> erro unilateral: o corte devolvido nunca é menor
+                que o mínimo, mas pode ser maior. Cada vértice é uma conta; cada aresta, transferências
+                recorrentes. O corte mínimo mostra os poucos elos que ligam dois grupos.</p>
+        </header>
+
+        <aside th:replace="~{fragmentos :: codigoLab(${lab})}"></aside>
+
+        <div id="painel" th:fragment="painel">
+            <form class="painel-form" method="get" th:action="@{/lab/aula14/karger}" data-alvo="#painel">
+                <input type="hidden" name="seq" th:value="${r.sequencia}">
+                <div class="campos">
+                    <label class="largo">Grafo
+                        <select name="grafo" data-enviar>
+                            <option th:each="p : ${r.presets}" th:value="${p.key}" th:text="${p.value}"
+                                    th:selected="${p.key == r.grafo}">g</option>
+                        </select></label>
+                </div>
+                <div class="acoes">
+                    <button class="botao primario" name="acao" value="aleatoria" th:disabled="${r.terminou}">Contrair 1 aresta sorteada</button>
+                    <button class="botao" name="acao" value="ate2" th:disabled="${r.terminou}">Sortear até o fim</button>
+                    <button class="botao destaque" name="acao" value="simular">Executar 5.000 vezes</button>
+                    <button class="botao fantasma" name="acao" value="reiniciar">Reiniciar</button>
+                </div>
+            </form>
+            <p class="legenda" th:text="${r.descricao}">desc</p>
+
+            <svg class="grafo" viewBox="0 0 640 330" role="img"
+                 th:attr="aria-label='Grafo com ' + ${r.vertices} + ' contas e ' + ${r.totalArestas} + ' arestas'">
+                <g th:each="a : ${r.arestas}">
+                    <path th:if="${a.estado == 'laco'}" class="aresta laco" th:d="${a.caminho}"></path>
+                    <path th:if="${a.estado == 'corte'}" class="aresta corte" th:d="${a.caminho}"></path>
+                    <a th:if="${a.estado == 'viva'}" data-alvo="#painel"
+                       th:href="@{/lab/aula14/karger(grafo=${r.grafo},seq=${a.proximaSequencia})}">
+                        <title th:text="'Contrair ' + ${a.nome}">contrair</title>
+                        <path class="aresta viva" th:d="${a.caminho}"></path>
+                        <path class="aresta alvo" th:d="${a.caminho}"></path>
+                    </a>
+                </g>
+                <g th:each="v : ${r.nos}" class="no">
+                    <circle r="22" th:cx="${v.x}" th:cy="${v.y}" th:fill="${v.cor}"></circle>
+                    <text th:x="${v.x}" th:y="${v.y + 6}" text-anchor="middle" th:text="${v.nome}">A</text>
+                </g>
+            </svg>
+            <p class="legenda" th:unless="${r.terminou}"><strong>Clique numa aresta</strong> para contraí-la:
+                as duas pontas viram um supervértice (mesma cor). Arestas internas viram laços e somem (tracejadas).</p>
+
+            <div class="metricas">
+                <div class="metrica"><span>Supervértices</span><strong th:text="${r.supervertices}">0</strong>
+                    <small th:text="${r.supersTexto}"></small></div>
+                <div class="metrica"><span>Arestas restantes</span><strong th:text="${r.restantes}">0</strong></div>
+                <div class="metrica"><span>Corte mínimo (força bruta)</span><strong th:text="${r.minimo}">0</strong>
+                    <small th:text="${r.cortesMinimos} + ' corte(s) com esse tamanho'"></small></div>
+            </div>
+
+            <div class="resultado-consulta" th:if="${r.terminou}"
+                 th:classappend="${r.corte == r.minimo} ? 'vp' : 'fp'">
+                <p class="rc-titulo">Corte obtido: <strong th:text="${r.corte}">0</strong> aresta(s) —
+                    <strong th:text="${r.corte == r.minimo} ? 'é o corte mínimo' : 'NÃO é mínimo'">x</strong></p>
+                <p>Arestas do corte: <span th:text="${r.arestasCorte}">x</span></p>
+                <p th:if="${r.corte != r.minimo}">Em algum passo foi contraída uma aresta do corte mínimo — ele deixou
+                    de existir. Repetir o algoritmo e guardar o menor corte resolve com alta probabilidade.</p>
+            </div>
+
+            <div th:unless="${r.passos.isEmpty()}">
+                <h2>Contrações</h2>
+                <div class="tabela-rolagem">
+                    <table class="tabela">
+                        <thead><tr><th>#</th><th>Aresta</th><th>Supervértices</th><th>Arestas</th><th>Laços removidos</th></tr></thead>
+                        <tbody>
+                        <tr th:each="p, s : ${r.passos}">
+                            <td th:text="${s.count}">1</td><td th:text="${p.aresta}">A-B</td>
+                            <td th:text="${p.supervertices}">{}</td><td th:text="${p.restantes}">0</td>
+                            <td th:text="${p.lacos}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div th:if="${r.simulacao != null}">
+                <h2 th:text="'Simulação: ' + ${r.simulacao.execucoes} + ' execuções independentes'">Simulação</h2>
+                <div class="metricas">
+                    <div class="metrica"><span>Acertou o corte mínimo</span>
+                        <strong th:text="${r.simulacao.taxa}">0</strong></div>
+                    <div class="metrica"><span>Limite teórico por execução</span>
+                        <strong th:text="${r.simulacao.limite}">0</strong></div>
+                    <div class="metrica"><span>Repetições para falha ≤ 1% (pelo limite)</span>
+                        <strong th:text="${r.simulacao.repeticoes}">0</strong></div>
+                </div>
+                <div class="barras">
+                    <div class="barra" th:each="b : ${r.simulacao.histograma}" th:classappend="${b.classe}">
+                        <span class="barra-rotulo" th:text="${b.rotulo}">c</span>
+                        <span class="barra-trilho"><span class="barra-valor" th:style="'width:' + ${b.largura} + '%'"></span></span>
+                        <span class="barra-num" th:text="${b.valor}">0</span>
+                    </div>
+                </div>
+                <p class="legenda">O limite 2/(n(n−1)) vale para qualquer grafo; neste grafo o acerto real costuma
+                    ser bem maior.</p>
+            </div>
+        </div>
+
+        <section class="explica">
+            <div>
+                <h2>Como funciona</h2>
+                <ol>
+                    <li>Escolha uma aresta ao acaso e junte suas pontas num supervértice.</li>
+                    <li>Arestas paralelas continuam (contam!); laços são removidos.</li>
+                    <li>Repita até sobrarem 2 supervértices: as arestas entre eles formam um corte.</li>
+                    <li>Como o corte mínimo tem poucas arestas, é pouco provável sorteá-las — mas pode acontecer.</li>
+                </ol>
+            </div>
+            <div>
+                <h2>No dia a dia</h2>
+                <ul>
+                    <li><strong>Investigação de fraudes:</strong> os elos mínimos entre uma quadrilha conhecida e
+                        contas suspeitas.</li>
+                    <li><strong>Infraestrutura:</strong> quantos cabos precisam falhar para isolar parte de uma rede
+                        (ou de uma malha elétrica).</li>
+                    <li><strong>Redes sociais:</strong> separar comunidades pouco ligadas entre si.</li>
+                </ul>
+                <p class="dica">Experimente a Questão 5: contraia A–B, C–D, A–C, E–F, G–H, E–G (corte 2). Depois
+                    reinicie e comece por A–B e D–E.</p>
+            </div>
+        </section>
+    </main>
+</div>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

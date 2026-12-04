@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${lab.titulo})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<div class="layout">
+    <nav th:replace="~{fragmentos :: lateral}"></nav>
+    <main class="conteudo">
+        <header class="cab-lab">
+            <a class="voltar" th:href="@{/lab/aula14}">← Laboratórios</a>
+            <h1 th:text="${lab.titulo}">Quick Sort</h1>
+            <p><span class="tipo tipo-lv">Las Vegas</span> a saída é sempre ordenada; só o tempo é aleatório.
+                Fraudadores mandavam transações em ordem crescente de valor para levar o motor de regras (Quick Sort
+                com o último elemento como pivô) ao pior caso — um <strong>ataque de complexidade algorítmica</strong>.</p>
+        </header>
+
+        <aside th:replace="~{fragmentos :: codigoLab(${lab})}"></aside>
+
+        <div id="painel" th:fragment="painel">
+            <form class="painel-form" method="get" th:action="@{/lab/aula14/quicksort}" data-alvo="#painel">
+                <div class="campos">
+                    <label>n (até 5.000) <input type="number" name="n" min="5" max="5000" th:value="${r.n}"></label>
+                    <label>Entrada enviada
+                        <select name="entrada" data-enviar>
+                            <option value="crescente" th:selected="${r.entrada == 'crescente'}">Crescente (o ataque)</option>
+                            <option value="decrescente" th:selected="${r.entrada == 'decrescente'}">Decrescente</option>
+                            <option value="aleatoria" th:selected="${r.entrada == 'aleatoria'}">Aleatória (cliente comum)</option>
+                            <option value="iguais" th:selected="${r.entrada == 'iguais'}">Todos os valores iguais</option>
+                        </select></label>
+                    <button class="botao primario">Ordenar</button>
+                </div>
+            </form>
+
+            <div class="barras grandes">
+                <div class="barra" th:each="b : ${r.barras}" th:classappend="${b.classe}">
+                    <span class="barra-rotulo" th:text="${b.rotulo}">x</span>
+                    <span class="barra-trilho"><span class="barra-valor" th:style="'width:' + ${b.largura} + '%'"></span></span>
+                    <span class="barra-num" th:text="${b.valor}">0</span>
+                </div>
+            </div>
+            <p class="legenda">Comparações realizadas (a partição de m elementos faz m − 1 comparações).</p>
+
+            <div class="metricas">
+                <div class="metrica"><span>Pivô fixo</span>
+                    <strong th:text="${#numbers.formatInteger(r.fixo, 1, 'POINT')}">0</strong>
+                    <small th:text="${r.msFixo} + ' ms'"></small></div>
+                <div class="metrica"><span th:text="'Pivô aleatório (' + ${r.repeticoes} + ' execuções)'">x</span>
+                    <strong th:text="${#numbers.formatInteger(r.aleatMedia, 1, 'POINT')}">0</strong>
+                    <small th:text="'mín. ' + ${#numbers.formatInteger(r.aleatMin, 1, 'POINT')} + ' · máx. ' + ${#numbers.formatInteger(r.aleatMax, 1, 'POINT')} + ' · ' + ${r.msAleat} + ' ms'"></small></div>
+                <div class="metrica"><span>P(pivô aleatório cair no pior caso) = 2^(n−1)/n!</span>
+                    <strong th:text="${r.probPior}">0</strong></div>
+            </div>
+            <p class="alerta info" th:text="${r.leitura}">leitura</p>
+        </div>
+
+        <section class="explica">
+            <div>
+                <h2>Por que o pivô aleatório resolve</h2>
+                <ol>
+                    <li>Com pivô fixo, o adversário conhece a regra e escolhe a entrada ruim.</li>
+                    <li>Com pivô sorteado, o pior caso deixa de ser uma <em>entrada</em> e vira uma sequência azarada
+                        de sorteios — igualmente improvável para qualquer entrada.</li>
+                    <li>Tempo esperado O(n log n) para toda entrada; o pior caso Θ(n²) continua possível, mas com
+                        probabilidade 2^(n−1)/n!.</li>
+                    <li>Gerador previsível (semente fixa) devolveria o controle ao adversário.</li>
+                </ol>
+            </div>
+            <div>
+                <h2>No dia a dia</h2>
+                <ul>
+                    <li><strong>HashDoS (2011):</strong> requisições com chaves que colidiam na tabela hash travavam
+                        servidores web; linguagens passaram a sortear a semente do hash.</li>
+                    <li><strong>ReDoS:</strong> expressões regulares com pior caso exponencial exploradas com textos
+                        preparados.</li>
+                    <li><strong>Bibliotecas de ordenação</strong> se protegem do pior caso com pivôs melhores ou
+                        trocando de algoritmo quando a recursão fica profunda demais.</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+</div>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

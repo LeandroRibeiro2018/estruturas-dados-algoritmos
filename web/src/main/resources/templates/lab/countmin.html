@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${lab.titulo})}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<div class="layout">
+    <nav th:replace="~{fragmentos :: lateral}"></nav>
+    <main class="conteudo">
+        <header class="cab-lab">
+            <a class="voltar" th:href="@{/lab/aula14}">← Laboratórios</a>
+            <h1 th:text="${lab.titulo}">Count-Min</h1>
+            <p><span class="tipo tipo-ep">Estrutura probabilística</span> nunca subestima. Em vez de um contador
+                por chave Pix (milhões), o banco mantém uma matriz pequena d × w e estima quantas transferências
+                cada conta recebeu na janela.</p>
+        </header>
+
+        <aside th:replace="~{fragmentos :: codigoLab(${lab})}"></aside>
+
+        <div id="painel" th:fragment="painel">
+            <form class="painel-form" method="get" th:action="@{/lab/aula14/countmin}" data-alvo="#painel">
+                <input type="hidden" name="fluxo" th:value="${r.fluxo}">
+                <div class="campos">
+                    <label>w (colunas) <input type="number" name="w" min="2" max="40" th:value="${r.w}"></label>
+                    <label>d (linhas) <input type="number" name="d" min="1" max="8" th:value="${r.d}"></label>
+                    <label>Conta recebedora <input type="text" name="chave" placeholder="ex.: X ou #pix"></label>
+                    <label>Quantidade <input type="number" name="qtd" min="1" max="1000" value="1"></label>
+                    <label>Consultar <input type="text" name="consulta" placeholder="qualquer conta"
+                                            th:value="${r.consulta != null ? r.consulta.chave : ''}"></label>
+                </div>
+                <div class="acoes">
+                    <button class="botao primario" name="acao" value="add">Registrar transferências</button>
+                    <button class="botao" name="acao" value="">Consultar / aplicar w e d</button>
+                    <button class="botao" name="acao" value="q7">Janela da Questão 7</button>
+                    <button class="botao" name="acao" value="hashtags">Hashtags do dia</button>
+                    <button class="botao fantasma" name="acao" value="limpar">Limpar</button>
+                </div>
+            </form>
+
+            <div class="metricas">
+                <div class="metrica"><span>Eventos (N)</span><strong th:text="${r.total}">0</strong></div>
+                <div class="metrica"><span>Chaves distintas</span><strong th:text="${r.distintas}">0</strong></div>
+                <div class="metrica"><span>Contadores (d·w)</span><strong th:text="${r.contadores}">0</strong></div>
+                <div class="metrica"><span>ε = e/w · δ = e^(−d)</span>
+                    <strong th:text="${r.eps} + ' · ' + ${r.delta}">0</strong></div>
+                <div class="metrica"><span>Erro ≤ ε·N com prob. ≥ 1 − δ</span>
+                    <strong th:text="${r.erroMax}">0</strong><small th:text="${r.confianca}"></small></div>
+            </div>
+
+            <h2>Matriz do sketch</h2>
+            <div class="tabela-rolagem">
+                <table class="matriz">
+                    <thead><tr><th></th><th th:each="c, s : ${r.linhas[0].celulas}" th:text="'col ' + ${s.index}">c</th></tr></thead>
+                    <tbody>
+                    <tr th:each="l : ${r.linhas}">
+                        <th th:text="'linha ' + ${l.numero}">linha</th>
+                        <td th:each="c : ${l.celulas}" th:text="${c.valor}"
+                            th:classappend="${c.destaque} ? 'destaque'"
+                            th:style="'--calor:' + ${c.intensidade}">0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="legenda">Cor mais forte = contador maior. Com uma consulta, as células usadas por ela ficam
+                contornadas — a estimativa é a menor delas.
+                <span th:if="${r.w == 5 and r.d == 3}">Com w = 5 e d = 3, as contas X, Y, Z, W e V usam as funções
+                    hash do enunciado da Questão 7 (as demais usam SHA-256).</span></p>
+
+            <div class="resultado-consulta" th:if="${r.consulta != null}"
+                 th:classappend="${r.consulta.erro() == 0} ? 'vp' : 'fp'">
+                <p class="rc-titulo">Consulta <code th:text="${r.consulta.chave}">x</code>: valores por linha
+                    <span th:text="${r.consulta.valores}">[]</span> → estimativa
+                    <strong th:text="${r.consulta.estimada}">0</strong>, real
+                    <strong th:text="${r.consulta.real}">0</strong></p>
+                <p th:if="${r.consulta.real == 0 and r.consulta.estimada > 0}">Essa conta nem apareceu, mas
+                    divide contadores com outras: o sketch superestima.</p>
+            </div>
+
+            <h2>Estimativas x valores reais</h2>
+            <p class="vazio-inline" th:if="${r.estimativas.isEmpty()}">Registre transferências ou carregue um exemplo.</p>
+            <div class="tabela-rolagem" th:unless="${r.estimativas.isEmpty()}">
+                <table class="tabela">
+                    <thead><tr><th>Conta</th><th>Real</th><th>Estimada (mín.)</th><th>Erro</th><th>Por linha</th></tr></thead>
+                    <tbody>
+                    <tr th:each="e : ${r.estimativas}" th:classappend="${e.erro() > 0} ? 'linha-fp'">
+                        <td><code th:text="${e.chave}">x</code></td>
+                        <td th:text="${e.real}">0</td>
+                        <td><strong th:text="${e.estimada}">0</strong></td>
+                        <td th:text="${e.erro() == 0} ? 'exato' : '+' + ${e.erro()}">0</td>
+                        <td th:text="${e.valores}">[]</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <section class="explica">
+            <div>
+                <h2>Como funciona</h2>
+                <ol>
+                    <li>Cada linha tem sua própria função hash, que leva a chave a uma coluna.</li>
+                    <li>Chegou uma transferência para X? Some 1 na coluna de X em <em>cada</em> linha.</li>
+                    <li>Para estimar X, pegue o <strong>mínimo</strong> entre as linhas: colisões só somam, então
+                        todas as linhas são ≥ valor real, e a menor é a menos contaminada.</li>
+                    <li>Mais colunas → menos colisões (ε menor). Mais linhas → menos chance de azar em todas (δ menor).</li>
+                </ol>
+            </div>
+            <div>
+                <h2>No dia a dia</h2>
+                <ul>
+                    <li><strong>Assuntos do momento:</strong> contar hashtags num fluxo de milhões de posts.</li>
+                    <li><strong>Redes:</strong> achar os IPs que mais enviam pacotes (início de um ataque DDoS).</li>
+                    <li><strong>Lojas:</strong> produtos mais vistos na última hora, sem um contador por produto.</li>
+                    <li><strong>Pix:</strong> conta que de repente recebe de muitas vítimas (Questão 7).</li>
+                </ul>
+                <p class="dica">Experimente: carregue “Hashtags do dia” com w = 3 e veja o erro; depois use w = 20.</p>
+            </div>
+        </section>
+    </main>
+</div>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

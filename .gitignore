@@ -1,5 +1,7 @@
 # Compiled Java classes
 out/
+# Build do portal web (Maven)
+target/
 *.class
 
 # IntelliJ IDEA (module files kept, workspace/user files ignored)

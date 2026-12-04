@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Aulas')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+
+<main class="pagina-larga">
+    <section class="hero">
+        <p class="sobretitulo">Portal interativo</p>
+        <h1>Algoritmos que você usa todo dia — vistos por dentro</h1>
+        <p>Escolha uma aula para executar os exercícios resolvidos (o mesmo código Java do terminal, com a saída
+            formatada) e ver onde cada ideia aparece no cotidiano. Na Aula 14, os laboratórios deixam você
+            mexer nos algoritmos probabilísticos.</p>
+        <div class="hero-acoes">
+            <a class="botao primario" th:href="@{/lab/aula14}">Abrir os laboratórios da Aula 14</a>
+            <a class="botao" th:href="@{/aula/aula1}">Começar pela Aula 1</a>
+        </div>
+    </section>
+
+    <section class="grade-aulas" aria-label="Aulas">
+        <article class="cartao-aula" th:each="m : ${modulos}">
+            <div class="cartao-aula-cab">
+                <span class="selo" th:text="${m.rotulo}">Aula 1</span>
+                <span class="selo selo-lab" th:if="${!m.laboratorios.isEmpty()}"
+                      th:text="${m.laboratorios.size()} + ' laboratórios'">labs</span>
+            </div>
+            <h2><a th:href="@{/aula/{c}(c=${m.chave})}" th:text="${m.titulo}">Tema</a></h2>
+            <p class="resumo" th:text="${m.resumo}">Resumo</p>
+            <p class="exemplo" th:if="${!m.diaADia.isEmpty()}">
+                <strong th:text="${m.diaADia[0].titulo}">Exemplo</strong>
+                <span th:text="${m.diaADia[0].texto}">texto</span>
+            </p>
+            <div class="cartao-aula-acoes">
+                <a class="botao pequeno" th:href="@{/aula/{c}(c=${m.chave})}">Exercícios</a>
+                <a class="botao pequeno primario" th:if="${!m.laboratorios.isEmpty()}"
+                   th:href="@{/lab/aula14}">Laboratórios</a>
+            </div>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

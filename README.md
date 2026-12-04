@@ -20,6 +20,8 @@ bloco1/
 ├── aula9/estrutudaDados/   # Algoritmos em Grafos
 ├── aula11/estrutudaDados/  # Algoritmos Gulosos
 ├── aula12/estrutudaDados/  # Programação Dinâmica
+├── aula14/estrutudaDados/  # Algoritmos Probabilísticos
+├── web/                    # Portal web (Spring Boot + Thymeleaf) de todas as aulas
 ├── provas/
 │   ├── p1/estrutudaDados/  # P1 — Plano de Reflorestamento Sustentável com Drones
 │   └── p2/estrutudaDados/  # P2 — Estruturas de Dados na Linha de Produção (BigO Motors)
@@ -41,8 +43,22 @@ bloco1/
 | [aula9](aula9/README.md) | Algoritmos em Grafos | matriz/lista de adjacência, DFS, BFS, Euler, Hamilton |
 | [aula11](aula11/README.md) | Algoritmos Gulosos | troco, mochila fracionária x 0-1, Dijkstra, Kruskal + Union-Find |
 | [aula12](aula12/README.md) | Programação Dinâmica | Fibonacci e mochila 0-1 (recursivo x memoization x tabulation), Bellman-Ford |
+| [aula14](aula14/README.md) | Algoritmos Probabilísticos | popular Las Vegas x Monte Carlo, Quick Sort aleatorizado, Fermat, Karger, Bloom filter, Count-Min, HyperLogLog |
 | [p1](provas/p1/README.md) | Prova P1 | Plano de Reflorestamento Sustentável com Drones |
 | [p2](provas/p2/README.md) | Prova P2 | Estruturas de Dados na Linha de Produção (BigO Motors) |
+
+## Portal web (visual e interativo)
+
+O portal em [web/](web/README.md) abre todas as aulas no navegador: executa os
+exercícios com a saída formatada, mostra exemplos de uso no dia a dia e traz
+laboratórios interativos da Aula 14 (Bloom filter, Count-Min, Karger, Fermat...).
+
+```powershell
+cd web
+.\mvnw.cmd spring-boot:run     # Windows; em Git Bash/Linux/macOS: ./mvnw spring-boot:run
+```
+
+Depois abra <http://localhost:8080>. Requer JDK 21; o Maven é baixado pelo wrapper.
 
 ## Como executar
 
